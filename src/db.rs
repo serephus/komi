@@ -206,7 +206,8 @@ mod tests {
                 .blocking(|db| {
                     let read = db.begin_read().map_err(storage)?;
                     let meta = read.open_table(META).map_err(storage)?;
-                    Ok(meta.get(NEXT_USER).map_err(storage)?.unwrap().value())
+                    let next = meta.get(NEXT_USER).map_err(storage)?.unwrap().value();
+                    Ok(next)
                 })
                 .await
                 .unwrap();
@@ -265,7 +266,8 @@ mod tests {
             .blocking(|db| {
                 let read = db.begin_read().map_err(storage)?;
                 let meta = read.open_table(META).map_err(storage)?;
-                Ok(meta.get(VERSION_KEY).map_err(storage)?.unwrap().value())
+                let version = meta.get(VERSION_KEY).map_err(storage)?.unwrap().value();
+                Ok(version)
             })
             .await
             .unwrap();

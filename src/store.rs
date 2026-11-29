@@ -190,7 +190,7 @@ fn id_of(raw: u64) -> i64 {
 }
 
 /// Where the moves of one game live in the key space.
-fn move_keys(game_id: u64) -> impl std::ops::RangeBounds<(u64, u32)> {
+fn move_keys(game_id: u64) -> std::ops::RangeInclusive<(u64, u32)> {
     (game_id, 0)..=(game_id, u32::MAX)
 }
 
