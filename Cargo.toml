@@ -2,6 +2,7 @@
 name = "komi"
 version = "0.1.0"
 edition = "2021"
+license-file = "LICENSE"
 description = "Correspondence Go server. No clocks, no result: both players pass and the game ends."
 publish = false
 
