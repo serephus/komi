@@ -47,6 +47,9 @@ pub const MOVES: TableDefinition<(u64, u32), MoveRow> = TableDefinition::new("mo
 /// Bumped when the shape of the tables changes. Pre-release, a mismatch means
 /// the file must be recreated rather than migrated.
 const SCHEMA_VERSION: u64 = 1;
+/// redb defaults to a 1 GiB page cache, which is far more than this database
+/// needs. Keep the steady-state footprint small on constrained hosts.
+const PAGE_CACHE_SIZE: usize = 16 * 1024 * 1024;
 
 const VERSION_KEY: &str = "version";
 pub const NEXT_USER: &str = "next_user";
@@ -78,6 +81,7 @@ impl Store {
     /// An empty database in memory. Used by the tests.
     pub fn in_memory() -> Result<Self, StoreError> {
         let db = Database::builder()
+            .set_cache_size(PAGE_CACHE_SIZE)
             .create_with_backend(redb::backends::InMemoryBackend::new())
             .map_err(|error| StoreError::Storage(format!("could not open database: {error}")))?;
         let store = Store { db: Arc::new(db) };
@@ -139,7 +143,10 @@ pub(crate) fn storage<E: std::fmt::Display>(error: E) -> StoreError {
 fn open_with_retry(path: &Path) -> Result<Database, StoreError> {
     let mut last = None;
     for attempt in 0..40 {
-        match Database::create(path) {
+        match Database::builder()
+            .set_cache_size(PAGE_CACHE_SIZE)
+            .create(path)
+        {
             Ok(db) => return Ok(db),
             Err(redb::DatabaseError::DatabaseAlreadyOpen) => {
                 if attempt == 0 {
