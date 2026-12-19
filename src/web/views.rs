@@ -5,7 +5,7 @@
 //! in explicitly so that a page can be rendered and asserted in any language.
 
 use axum::http::StatusCode;
-use maud::{html, Markup, DOCTYPE};
+use maud::{html, Html, DOCTYPE};
 
 use crate::auth::CurrentUser;
 use crate::go::{Board, Cell, Point};
@@ -80,7 +80,7 @@ impl<'a> From<&'a CurrentUser> for Nav<'a> {
     }
 }
 
-fn language_switch(lang: Lang) -> Markup {
+fn language_switch(lang: Lang) -> Html {
     html! {
         nav.langs aria-label=(t(lang, Text::LanguageLabel)) {
             @for option in Lang::ALL {
@@ -95,13 +95,7 @@ fn language_switch(lang: Lang) -> Markup {
     }
 }
 
-fn layout(
-    lang: Lang,
-    title: &str,
-    nav: Nav<'_>,
-    allow_registration: bool,
-    content: Markup,
-) -> Markup {
+fn layout(lang: Lang, title: &str, nav: Nav<'_>, allow_registration: bool, content: Html) -> Html {
     html! {
         (DOCTYPE)
         html lang=(lang.html()) {
@@ -154,7 +148,7 @@ struct BoardOptions {
     mini: bool,
 }
 
-fn board_svg(board: &Board, last: Option<Point>, options: BoardOptions) -> Markup {
+fn board_svg(board: &Board, last: Option<Point>, options: BoardOptions) -> Html {
     let class = if options.mini {
         "board board-mini"
     } else {
@@ -245,7 +239,7 @@ fn board_svg(board: &Board, last: Option<Point>, options: BoardOptions) -> Marku
     }
 }
 
-fn grid_line(i: usize) -> Markup {
+fn grid_line(i: usize) -> Html {
     let offset = MARGIN + i as f64 * PITCH;
     let start = MARGIN;
     let end = MARGIN + GRID;
@@ -257,7 +251,7 @@ fn grid_line(i: usize) -> Markup {
 
 /// One submit button per empty intersection, all pointing at the move form.
 /// The ghost stone under the cursor is pure CSS on these buttons.
-fn point_buttons(game_id: i64, seq: u32, board: &Board) -> Markup {
+fn point_buttons(game_id: i64, seq: u32, board: &Board) -> Html {
     html! {
         form id="move-form" method="post" action=(format!("/g/{game_id}/move")) {
             input type="hidden" name="seq" value=(seq);
@@ -281,7 +275,7 @@ fn point_buttons(game_id: i64, seq: u32, board: &Board) -> Markup {
 
 // ------------------------------------------------------------ shared bits
 
-fn status_badge(game: &Game, seat: Option<Cell>, now: i64, lang: Lang) -> Markup {
+fn status_badge(game: &Game, seat: Option<Cell>, now: i64, lang: Lang) -> Html {
     let (class, label) = match game.state {
         GameState::Finished => ("badge badge-finished", t(lang, Text::Finished).to_owned()),
         _ => {
@@ -312,7 +306,7 @@ fn status_badge(game: &Game, seat: Option<Cell>, now: i64, lang: Lang) -> Markup
 
 /// One row in the lobby: a preview of the position, the players, and a way to
 /// take the free seat if there is one.
-fn game_card(game: &Game, viewer: Option<i64>, now: i64, lang: Lang) -> Markup {
+fn game_card(game: &Game, viewer: Option<i64>, now: i64, lang: Lang) -> Html {
     let seat = viewer.and_then(|user_id| game.seat_of(user_id));
     let claim = match (viewer, game.open_seat()) {
         (Some(_), Some(open)) if seat.is_none() => Some(open),
@@ -356,7 +350,7 @@ fn colour_word(colour: Cell, lang: Lang) -> String {
     .to_owned()
 }
 
-fn game_list(games: &[Game], viewer: Option<i64>, now: i64, lang: Lang, empty: Text) -> Markup {
+fn game_list(games: &[Game], viewer: Option<i64>, now: i64, lang: Lang, empty: Text) -> Html {
     html! {
         @if games.is_empty() {
             p.empty { (t(lang, empty)) }
@@ -374,7 +368,7 @@ fn lobby_url(filter: GameFilter, sort: GameSort) -> String {
     format!("/?filter={}&sort={}", filter.key(), sort.key())
 }
 
-fn chip(url: &str, label: &str, active: bool) -> Markup {
+fn chip(url: &str, label: &str, active: bool) -> Html {
     html! {
         a class=(if active { "chip chip-on" } else { "chip" }) href=(url) { (label) }
     }
@@ -410,7 +404,7 @@ fn empty_text(filter: GameFilter) -> Text {
 
 // ------------------------------------------------------------------ pages
 
-pub fn error_page(lang: Lang, status: StatusCode, title: Text, message: &str) -> Markup {
+pub fn error_page(lang: Lang, status: StatusCode, title: Text, message: &str) -> Html {
     let status_title = match status {
         StatusCode::NOT_FOUND => Text::TitleNotFound,
         StatusCode::UNAUTHORIZED => Text::TitleNotLoggedIn,
@@ -457,7 +451,7 @@ pub fn game_error_page(
     allow_registration: bool,
     back: &str,
     message: &str,
-) -> Markup {
+) -> Html {
     layout(
         lang,
         t(lang, Text::MoveRefused),
@@ -476,7 +470,7 @@ pub fn game_error_page(
     )
 }
 
-fn create_card(lang: Lang) -> Markup {
+fn create_card(lang: Lang) -> Html {
     html! {
         section.card.create {
             h2 { (t(lang, Text::NewGame)) }
@@ -516,7 +510,7 @@ pub fn index_page(
     now: i64,
     allow_registration: bool,
     lang: Lang,
-) -> Markup {
+) -> Html {
     let mut filters = vec![
         GameFilter::All,
         GameFilter::Open,
@@ -611,7 +605,7 @@ pub fn game_page(
     now: i64,
     allow_registration: bool,
     lang: Lang,
-) -> Markup {
+) -> Html {
     let seat = viewer.id().and_then(|user_id| game.seat_of(user_id));
     // A game that is still looking for a player is playable for whoever holds
     // the seat to move — in practice black, who may open before white arrives.
@@ -777,7 +771,7 @@ pub fn login_page(
     error: Option<&str>,
     username: &str,
     allow_registration: bool,
-) -> Markup {
+) -> Html {
     layout(
         lang,
         t(lang, Text::LoginTitle),
@@ -808,7 +802,7 @@ pub fn login_page(
     )
 }
 
-pub fn register_page(lang: Lang, error: Option<&str>, username: &str) -> Markup {
+pub fn register_page(lang: Lang, error: Option<&str>, username: &str) -> Html {
     layout(
         lang,
         t(lang, Text::RegisterTitle),
@@ -844,7 +838,7 @@ pub fn me_page(
     session_days: i64,
     message: Option<Text>,
     lang: Lang,
-) -> Markup {
+) -> Html {
     let username = me.user().map(|user| user.username.as_str()).unwrap_or("");
     let expire = if session_days == 1 {
         Text::SessionsExpireOne

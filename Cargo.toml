@@ -11,7 +11,7 @@ argon2 = "0.6"
 axum = "0.8"
 base64ct = "1.7"
 getrandom = "0.4"
-maud = "0.27"
+maud = "0.28"
 toml = "1"
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.11"
